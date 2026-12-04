@@ -21,6 +21,10 @@ jobs:
       - name: Restore Layer 6 source project
         run: |
           cat livingworld-layer6-source.part-* | base64 --decode | zstd -d -c | tar -xf -
+      - name: Apply Minecraft 26.3 registry lookup fix
+        run: |
+          sed -i 's/ENTITY_TYPE.get(/ENTITY_TYPE.getValue(/' livingworld/src/main/java/com/livingworld/VanillaEntityTypes.java
+          grep -q 'ENTITY_TYPE.getValue(' livingworld/src/main/java/com/livingworld/VanillaEntityTypes.java
       - name: Build mod
         working-directory: livingworld
         run: gradle --no-daemon clean build --stacktrace
