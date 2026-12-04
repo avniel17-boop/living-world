@@ -1,0 +1,42 @@
+name: Build Live Mod
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.9.3'
+      - name: Restore source project
+        run: |
+          base64 --decode livingworld-source.tar.xz.b64 | tar -xJ
+      - name: Build mod
+        working-directory: livingworld
+        run: gradle --no-daemon clean build --stacktrace
+      - name: Verify JAR
+        run: |
+          set -euo pipefail
+          test -s livingworld/build/libs/live.jar
+          jar tf livingworld/build/libs/live.jar | grep -qx 'fabric.mod.json'
+          jar tf livingworld/build/libs/live.jar | grep -qx 'com/livingworld/LivingWorld.class'
+          unzip -p livingworld/build/libs/live.jar fabric.mod.json | grep -q '"id": "livingworld"'
+          sha256sum livingworld/build/libs/live.jar > live.jar.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: live-mod
+          path: |
+            livingworld/build/libs/live.jar
+            live.jar.sha256
+          if-no-files-found: error
+          compression-level: 0
