@@ -18,9 +18,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.9.3'
-      - name: Restore source project
+      - name: Restore Layer 6 source project
         run: |
-          base64 --decode livingworld-source.tar.xz.b64 | tar -xJ
+          cat livingworld-layer6-source.part-* | base64 --decode | zstd -d -c | tar -xf -
       - name: Build mod
         working-directory: livingworld
         run: gradle --no-daemon clean build --stacktrace
@@ -30,6 +30,9 @@ jobs:
           test -s livingworld/build/libs/live.jar
           jar tf livingworld/build/libs/live.jar | grep -qx 'fabric.mod.json'
           jar tf livingworld/build/libs/live.jar | grep -qx 'com/livingworld/LivingWorld.class'
+          jar tf livingworld/build/libs/live.jar | grep -qx 'com/livingworld/VanillaEntityTypes.class'
+          jar tf livingworld/build/libs/live.jar | grep -qx 'com/livingworld/goal/Anim.class'
+          jar tf livingworld/build/libs/live.jar | grep -qx 'com/livingworld/goal/SleepPoses.class'
           unzip -p livingworld/build/libs/live.jar fabric.mod.json | grep -q '"id": "livingworld"'
           sha256sum livingworld/build/libs/live.jar > live.jar.sha256
       - uses: actions/upload-artifact@v4
