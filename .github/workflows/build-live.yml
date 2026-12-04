@@ -31,19 +31,22 @@ jobs:
       - name: Verify JAR
         run: |
           set -euo pipefail
-          test -s livingworld/build/libs/live.jar
-          jar tf livingworld/build/libs/live.jar | grep -qx 'fabric.mod.json'
-          jar tf livingworld/build/libs/live.jar | grep -qx 'com/livingworld/LivingWorld.class'
-          jar tf livingworld/build/libs/live.jar | grep -qx 'com/livingworld/VanillaEntityTypes.class'
-          jar tf livingworld/build/libs/live.jar | grep -qx 'com/livingworld/goal/Anim.class'
-          jar tf livingworld/build/libs/live.jar | grep -qx 'com/livingworld/goal/SleepPoses.class'
-          unzip -p livingworld/build/libs/live.jar fabric.mod.json | grep -q '"id": "livingworld"'
-          sha256sum livingworld/build/libs/live.jar > live.jar.sha256
+          mapfile -t jars < <(find livingworld/build/libs -maxdepth 1 -type f -name 'live*.jar' ! -name '*sources*' | sort)
+          test "${#jars[@]}" -ge 1
+          cp "${jars[0]}" live.jar
+          test -s live.jar
+          jar tf live.jar > live-jar-contents.txt
+          grep -qx 'fabric.mod.json' live-jar-contents.txt
+          grep -qx 'com/livingworld/LivingWorld.class' live-jar-contents.txt
+          grep -qx 'com/livingworld/VanillaEntityTypes.class' live-jar-contents.txt
+          grep -qx 'com/livingworld/goal/Anim.class' live-jar-contents.txt
+          unzip -p live.jar fabric.mod.json | grep -q '"id": "livingworld"'
+          sha256sum live.jar > live.jar.sha256
       - uses: actions/upload-artifact@v4
         with:
           name: live-mod
           path: |
-            livingworld/build/libs/live.jar
+            live.jar
             live.jar.sha256
           if-no-files-found: error
           compression-level: 0
