@@ -339,7 +339,6 @@ jobs:
           # Apply the visual overhaul, resident-anchor fix and migration for old villages.
           cat livingworld-layer13-part-0*.b64 | base64 --decode | bzip2 -dc > /tmp/livingworld-layer13.py
           python3 /tmp/livingworld-layer13.py
-          python3 /tmp/livingworld-layer13.py
           sed -i 's/^mod_version=.*/mod_version=0.13.0/' livingworld/gradle.properties
           grep -q 'mod_version=0.13.0' livingworld/gradle.properties
           grep -Fq 'int centerX = bounds.minX() + SIZE / 2;' livingworld/src/main/java/com/livingworld/village/ApartmentComplex.java
