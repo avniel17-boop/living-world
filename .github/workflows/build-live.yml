@@ -358,7 +358,7 @@ jobs:
               public static final Block ORANGE_CARPET = get("orange_carpet");
               public static final Block CYAN_CARPET = get("cyan_carpet");'''
           if v.count(marker) != 1: raise SystemExit('Could not extend the vanilla block registry helper')
-          v = v.replace(marker, marker + '\\n' + additions, 1)
+          v = v.replace(marker, marker + '\n' + additions, 1)
           vanilla.write_text(v)
           apartment = root / 'ApartmentComplex.java'
           s = apartment.read_text()
