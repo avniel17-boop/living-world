@@ -98,6 +98,18 @@ jobs:
           grep -q '^mod_version=0.4.0$' livingworld/gradle.properties
           grep -q 'client.HumanoidModelSleepMixin' livingworld/src/main/resources/livingworld.mixins.json
           grep -q 'client.QuadrupedModelSleepMixin' livingworld/src/main/resources/livingworld.mixins.json
+      - name: Apply Layer 9 expanded villages and Plains apartment
+        run: |
+          cat livingworld-layer9-village-delta.part-* | base64 --decode | xz -d -c | tar -xf -
+          sed -i 's/^mod_version=.*/mod_version=0.5.0/' livingworld/gradle.properties
+          sed -i 's/getTags()/entityTags()/g' livingworld/src/main/java/com/livingworld/village/Family.java
+          grep -q '^mod_version=0.5.0$' livingworld/gradle.properties
+          grep -q 'entityTags()' livingworld/src/main/java/com/livingworld/village/Family.java
+          grep -q 'ApartmentComplex.tick(server)' livingworld/src/main/java/com/livingworld/village/Construction.java
+          grep -q 'ApartmentComplex.consider(level, v)' livingworld/src/main/java/com/livingworld/village/VillagerLife.java
+          grep -q 'static final int VARIANTS = 8' livingworld/src/main/java/com/livingworld/village/HouseDesigner.java
+          grep -q 'FAMILIES_TO_MOVE_IN = FLOORS \* UNIT_COUNT \* 4' livingworld/src/main/java/com/livingworld/village/ApartmentComplex.java
+          test -s livingworld/src/main/java/com/livingworld/village/ApartmentComplex.java
       - name: Build mod
         working-directory: livingworld
         run: gradle --no-daemon clean build --stacktrace
@@ -121,6 +133,9 @@ jobs:
             com/livingworld/village/HouseDesigner.class \
             com/livingworld/village/VillagerMove.class \
             com/livingworld/village/VanillaBlocks.class \
+            com/livingworld/village/ApartmentComplex.class \
+            com/livingworld/village/ApartmentComplex\$Project.class \
+            com/livingworld/village/ApartmentComplex\$MoveInProject.class \
             com/livingworld/goal/HowlGoal.class \
             com/livingworld/goal/PatrolGoal.class \
             com/livingworld/goal/SleepGoal.class \
@@ -130,7 +145,7 @@ jobs:
             grep -qx "$entry" live-jar-contents.txt
           done
           unzip -p live.jar fabric.mod.json | grep -q '"id": "livingworld"'
-          unzip -p live.jar fabric.mod.json | grep -q '"version": "0.4.0"'
+          unzip -p live.jar fabric.mod.json | grep -q '"version": "0.5.0"'
           sha256sum live.jar > live.jar.sha256
       - uses: actions/upload-artifact@v4
         with:
