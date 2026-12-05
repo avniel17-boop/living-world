@@ -110,6 +110,61 @@ jobs:
           grep -q 'static final int VARIANTS = 8' livingworld/src/main/java/com/livingworld/village/HouseDesigner.java
           grep -q 'FAMILIES_TO_MOVE_IN = FLOORS \* UNIT_COUNT \* 4' livingworld/src/main/java/com/livingworld/village/ApartmentComplex.java
           test -s livingworld/src/main/java/com/livingworld/village/ApartmentComplex.java
+          python3 - <<'PY'
+          from pathlib import Path
+
+          root = Path("livingworld/src/main/java/com/livingworld")
+          village = root / "village"
+
+          def replace(path, old, new):
+              source = path.read_text()
+              if old not in source:
+                  raise SystemExit(f"Expected source text missing in {path}: {old!r}")
+              path.write_text(source.replace(old, new))
+
+          # Minecraft 26.3 exposes a daylight-state method instead of the removed day-time accessor.
+          apartment = village / "ApartmentComplex.java"
+          replace(apartment,
+              "long day = Math.floorMod(level.getDayTime(), 24000L);\n        if (day > 12500L || child.getRandom().nextInt(4) != 0) return false;",
+              "if (!level.isBrightOutside() || child.getRandom().nextInt(4) != 0) return false;")
+          replace(apartment, "package com.livingworld.village;\n",
+              "package com.livingworld.village;\n\nimport com.livingworld.VanillaEntityTypes;\n")
+          replace(apartment, "EntityType.VILLAGER", "VanillaEntityTypes.VILLAGER")
+          replace(apartment, "EntityType.IRON_GOLEM", "VanillaEntityTypes.IRON_GOLEM")
+          replace(apartment, "Blocks.RED_BED", "VanillaBlocks.RED_BED")
+
+          house = village / "HouseDesigner.java"
+          for old, new in (
+              ("Blocks.RED_BED", "VanillaBlocks.RED_BED"),
+              ("Blocks.RED_CARPET", "VanillaBlocks.RED_CARPET"),
+              ("Blocks.TRAPDOOR", "VanillaBlocks.TRAPDOOR"),
+              ("Blocks.ORANGE_TERRACOTTA", "VanillaBlocks.ORANGE_TERRACOTTA"),
+              ("Blocks.RED_TERRACOTTA", "VanillaBlocks.RED_TERRACOTTA"),
+          ):
+              source = house.read_text()
+              house.write_text(source.replace(old, new))
+
+          construction = village / "Construction.java"
+          replace(construction, "b.swing(InteractionHand.MAIN_HAND);",
+              "b.swingForAttack(InteractionHand.MAIN_HAND);")
+
+          entity_types = root / "VanillaEntityTypes.java"
+          replace(entity_types,
+              'public static final EntityType<?> VILLAGER = get("villager");',
+              'public static final EntityType<?> VILLAGER = get("villager");\n'
+              '    public static final EntityType<?> IRON_GOLEM = get("iron_golem");')
+
+          blocks = village / "VanillaBlocks.java"
+          replace(blocks,
+              'public static final Block RED_CARPET = get("red_carpet");',
+              'public static final Block RED_CARPET = get("red_carpet");\n'
+              '    public static final Block TRAPDOOR = get("oak_trapdoor");\n'
+              '    public static final Block ORANGE_TERRACOTTA = get("orange_terracotta");\n'
+              '    public static final Block RED_TERRACOTTA = get("red_terracotta");')
+          PY
+          grep -q 'level.isBrightOutside()' livingworld/src/main/java/com/livingworld/village/ApartmentComplex.java
+          grep -q 'VanillaEntityTypes.IRON_GOLEM' livingworld/src/main/java/com/livingworld/village/ApartmentComplex.java
+          grep -q 'swingForAttack' livingworld/src/main/java/com/livingworld/village/Construction.java
       - name: Build mod
         working-directory: livingworld
         run: gradle --no-daemon clean build --stacktrace
