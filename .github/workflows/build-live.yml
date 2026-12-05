@@ -182,7 +182,7 @@ jobs:
           grep -q 'isPillager' livingworld/src/main/java/com/livingworld/goal/SleepPoses.java
           grep -q 'SleepPoses.isPillager(mob)' livingworld/src/main/java/com/livingworld/goal/SleepGoal.java
           grep -q 'lowerHeadTowardGround' livingworld/src/main/java/com/livingworld/goal/SleepGoal.java
-          grep -q 'body.y += 4.0f' livingworld/src/main/java/com/livingworld/mixin/client/HumanoidModelSleepMixin.java
+          grep -q 'body.y += 5.0f' livingworld/src/main/java/com/livingworld/mixin/client/HumanoidModelSleepMixin.java
           grep -q 'client.HumanoidModelSleepMixin' livingworld/src/main/resources/livingworld.mixins.json
           ! grep -q 'QuadrupedModelSleepMixin' livingworld/src/main/resources/livingworld.mixins.json
           ! grep -q 'setInSittingPose(sleeping)' livingworld/src/main/java/com/livingworld/goal/SleepPoses.java
