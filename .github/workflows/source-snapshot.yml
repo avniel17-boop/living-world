@@ -1,0 +1,29 @@
+name: Source Snapshot
+on:
+  push:
+    paths:
+      - ".github/workflows/source-snapshot.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore complete source layers
+        run: |
+          set -euo pipefail
+          cat livingworld-layer6-source.part-* | base64 --decode | zstd -d -c | tar -xf -
+          cat livingworld-layer7-villagers-delta.part-* | base64 --decode | xz -d -c | tar -xf -
+          cat livingworld-layer8-sleep-delta.part-* | base64 --decode | xz -d -c | tar -xf -
+          cat livingworld-layer9-village-delta.part-* | base64 --decode | xz -d -c | tar -xf -
+          cat livingworld-layer10-sleep-delta.part-* | base64 --decode | xz -d -c | tar -xf -
+          test -d livingworld/src/main/java
+          tar -czf livingworld-source-snapshot.tar.gz livingworld/src/main livingworld/build.gradle livingworld/gradle.properties
+      - uses: actions/upload-artifact@v4
+        with:
+          name: livingworld-source-snapshot
+          path: livingworld-source-snapshot.tar.gz
+          if-no-files-found: error
+          compression-level: 0
