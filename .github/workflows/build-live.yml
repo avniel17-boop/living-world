@@ -187,6 +187,70 @@ jobs:
           ! grep -q 'QuadrupedModelSleepMixin' livingworld/src/main/resources/livingworld.mixins.json
           ! grep -q 'setInSittingPose(sleeping)' livingworld/src/main/java/com/livingworld/goal/SleepPoses.java
           test ! -f livingworld/src/main/java/com/livingworld/mixin/client/QuadrupedModelSleepMixin.java
+      - name: Add Tall Village locate command
+        run: |
+          sed -i 's/^mod_version=.*/mod_version=0.7.0/' livingworld/gradle.properties
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("livingworld/src/main/java/com/livingworld")
+          (root / "TallVillageLocateCommand.java").write_text("""package com.livingworld;
+          import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+          import net.minecraft.commands.CommandSourceStack;
+          import net.minecraft.commands.Commands;
+          import net.minecraft.core.BlockPos;
+          import net.minecraft.network.chat.Component;
+          import net.minecraft.server.level.ServerLevel;
+          import net.minecraft.world.entity.Entity;
+          import net.minecraft.world.entity.Mob;
+          public final class TallVillageLocateCommand {
+              private TallVillageLocateCommand() {}
+              public static void register() {
+                  CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
+                      dispatcher.register(Commands.literal("locate").then(Commands.literal("tall_village")
+                          .executes(context -> locate(context.getSource())))));
+              }
+              private static int locate(CommandSourceStack source) {
+                  ServerLevel level = source.getLevel();
+                  BlockPos best = null;
+                  double bestDistance = Double.MAX_VALUE;
+                  for (Entity entity : level.getAllEntities()) {
+                      if (!(entity instanceof Mob mob)) continue;
+                      int x = taggedInt(mob, "lw_apartment_x:");
+                      int z = taggedInt(mob, "lw_apartment_z:");
+                      int y = taggedInt(mob, "lw_apartment_y:");
+                      if (x == Integer.MIN_VALUE || z == Integer.MIN_VALUE || y == Integer.MIN_VALUE) continue;
+                      BlockPos candidate = new BlockPos(x, y, z);
+                      double distance = source.getPosition().distanceToSqr(candidate.getX() + 0.5, candidate.getY(), candidate.getZ() + 0.5);
+                      if (distance < bestDistance) { bestDistance = distance; best = candidate; }
+                  }
+                  if (best == null) {
+                      source.sendFailure(Component.literal("No Tall Village found among currently loaded entities. Explore/load the area containing it, then try again."));
+                      return 0;
+                  }
+                  int distance = (int)Math.sqrt(bestDistance);
+                  BlockPos result = best;
+                  source.sendSuccess(() -> Component.literal("Tall Village located at " + result.getX() + ", " + result.getY() + ", " + result.getZ() + " (about " + distance + " blocks away)."), false);
+                  return 1;
+              }
+              private static int taggedInt(Mob mob, String prefix) {
+                  for (String tag : mob.entityTags()) if (tag.startsWith(prefix)) {
+                      try { return Integer.parseInt(tag.substring(prefix.length())); }
+                      catch (NumberFormatException ignored) { return Integer.MIN_VALUE; }
+                  }
+                  return Integer.MIN_VALUE;
+              }
+          }
+          """)
+          entry = root / "LivingWorld.java"
+          source = entry.read_text()
+          needle = "FamilyCommand.register();"
+          if needle not in source: raise SystemExit("FamilyCommand registration missing")
+          if "TallVillageLocateCommand.register();" not in source:
+              entry.write_text(source.replace(needle, needle + "\\n        TallVillageLocateCommand.register();", 1))
+          PY
+          grep -q 'TallVillageLocateCommand.register();' livingworld/src/main/java/com/livingworld/LivingWorld.java
+          grep -q 'Commands.literal("tall_village")' livingworld/src/main/java/com/livingworld/TallVillageLocateCommand.java
+          grep -q 'lw_apartment_x:' livingworld/src/main/java/com/livingworld/TallVillageLocateCommand.java
       - name: Build mod
         working-directory: livingworld
         run: gradle --no-daemon clean build --stacktrace
@@ -201,6 +265,7 @@ jobs:
           for entry in \
             fabric.mod.json \
             com/livingworld/LivingWorld.class \
+            com/livingworld/TallVillageLocateCommand.class \
             com/livingworld/VanillaEntityTypes.class \
             com/livingworld/village/Construction.class \
             com/livingworld/village/Family.class \
@@ -224,7 +289,7 @@ jobs:
           unzip -p live.jar livingworld.mixins.json | grep -q 'client.HumanoidModelSleepMixin'
           ! unzip -p live.jar livingworld.mixins.json | grep -q 'QuadrupedModelSleepMixin'
           unzip -p live.jar fabric.mod.json | grep -q '"id": "livingworld"'
-          unzip -p live.jar fabric.mod.json | grep -q '"version": "0.6.0"'
+          unzip -p live.jar fabric.mod.json | grep -q '"version": "0.7.0"'
           sha256sum live.jar > live.jar.sha256
       - uses: actions/upload-artifact@v4
         with:
