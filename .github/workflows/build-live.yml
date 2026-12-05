@@ -306,6 +306,8 @@ jobs:
           if 'Bootstrap.bootStrap();' not in s:
               if marker not in s: raise SystemExit('Exporter bootstrap insertion point missing')
               s = s.replace(marker, marker + '\n        Bootstrap.bootStrap();', 1)
+          if 'SharedConstants.tryDetectVersion();' not in s:
+              s = s.replace('Bootstrap.bootStrap();','SharedConstants.tryDetectVersion();\\n        Bootstrap.bootStrap();',1)
           p.write_text(s)
           PY
           grep -q 'Bootstrap.bootStrap();' livingworld/src/main/java/com/livingworld/village/TallVillageTemplateExporter.java
