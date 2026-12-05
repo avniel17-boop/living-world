@@ -246,17 +246,34 @@ jobs:
           needle = "FamilyCommand.register();"
           if needle not in source: raise SystemExit("FamilyCommand registration missing")
           if "TallVillageLocateCommand.register();" not in source:
-              entry.write_text(source.replace(needle, needle + "\\n        TallVillageLocateCommand.register();", 1))
+              entry.write_text(source.replace(needle, needle + "\n        TallVillageLocateCommand.register();", 1))
           PY
           python3 - <<'PY'
           from pathlib import Path
-          p = Path("livingworld/src/main/java/com/livingworld/village/ApartmentComplex.java")
-          for n, line in enumerate(p.read_text().splitlines(), 1):
-              if any(word in line.lower() for word in ("golem", "spawn(")):
-                  print(f"APARTMENT_SOURCE:{n}: {line}")
+          apartment = Path("livingworld/src/main/java/com/livingworld/village/ApartmentComplex.java")
+          lines = apartment.read_text().splitlines()
+          if not any("lw_apartment_x:" in line for line in lines):
+              index = next((i for i, line in enumerate(lines) if "Mob b =" in line and "VILLAGER.spawn" in line), None)
+              if index is None:
+                  raise SystemExit("Could not find apartment villager spawn")
+              indent = lines[index][:len(lines[index]) - len(lines[index].lstrip())]
+              tags = [
+                  indent + 'if (a != null) {',
+                  indent + '    a.addTag("lw_apartment_x:" + home.getX());',
+                  indent + '    a.addTag("lw_apartment_y:" + home.getY());',
+                  indent + '    a.addTag("lw_apartment_z:" + home.getZ());',
+                  indent + '}',
+                  indent + 'if (b != null) {',
+                  indent + '    b.addTag("lw_apartment_x:" + partnerHome.getX());',
+                  indent + '    b.addTag("lw_apartment_y:" + partnerHome.getY());',
+                  indent + '    b.addTag("lw_apartment_z:" + partnerHome.getZ());',
+                  indent + '}',
+              ]
+              lines[index + 1:index + 1] = tags
+              apartment.write_text("\n".join(lines) + "\n")
+          if not any("lw_apartment_x:" in line for line in apartment.read_text().splitlines()):
+              raise SystemExit("Tall Village resident markers were not added")
           PY
-          exit 1
-
           grep -q 'Commands.literal("tall_village")' livingworld/src/main/java/com/livingworld/TallVillageLocateCommand.java
           grep -q 'lw_apartment_x:' livingworld/src/main/java/com/livingworld/TallVillageLocateCommand.java
       - name: Build mod
