@@ -341,7 +341,7 @@ jobs:
           python3 /tmp/livingworld-layer13.py
           sed -i 's/^mod_version=.*/mod_version=0.13.0/' livingworld/gradle.properties
           grep -q 'mod_version=0.13.0' livingworld/gradle.properties
-          grep -Fq 'centerX = start.getChunkPos().getMinBlockX() + 8' livingworld/src/main/java/com/livingworld/village/ApartmentComplex.java
+          grep -Fq 'int centerX = bounds.minX() + SIZE / 2;' livingworld/src/main/java/com/livingworld/village/ApartmentComplex.java
           grep -Fq 'FAMILIES_TO_MOVE_IN = FLOORS * 4 * 2' livingworld/src/main/java/com/livingworld/village/ApartmentComplex.java
           grep -Fq 'ensureMarketResidents' livingworld/src/main/java/com/livingworld/village/ApartmentComplex.java
           grep -Fq 'buildCourtyardArcade' livingworld/src/main/java/com/livingworld/village/ApartmentComplex.java
@@ -349,6 +349,8 @@ jobs:
           grep -Fq 'buildFacadeDetails' livingworld/src/main/java/com/livingworld/village/ApartmentComplex.java
           grep -Fq 'UpgradeProject' livingworld/src/main/java/com/livingworld/village/ApartmentComplex.java
           grep -Fq 'isBuildingUpgraded' livingworld/src/main/java/com/livingworld/village/TallVillageData.java
+          grep -Fq 'getBoundingBox()' livingworld/src/main/java/com/livingworld/village/ApartmentComplex.java
+          grep -Fq 'rootState.getValue(BlockStateProperties.HANGING)' livingworld/src/main/java/com/livingworld/village/ApartmentComplex.java
           grep -Fq 'onStructureChunkLoad(world, chunk, generated)' livingworld/src/main/java/com/livingworld/LivingWorld.java
           grep -Fq 'minecraft:lantern[hanging=true]' livingworld/src/main/java/com/livingworld/village/TallVillageTemplateExporter.java
           grep -Fq 'HEIGHT = 60' livingworld/src/main/java/com/livingworld/village/TallVillageTemplateExporter.java
