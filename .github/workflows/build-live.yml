@@ -335,7 +335,7 @@ jobs:
           grep -q '"location": "livingworld:tall_village"' livingworld/src/main/resources/data/livingworld/worldgen/template_pool/tall_village/start.json
           grep -q 'putString("id"' livingworld/src/main/java/com/livingworld/village/TallVillageTemplateExporter.java
           grep -q 'data/livingworld/structure/tall_village.nbt' livingworld/build.gradle
-          grep -q "mod_version=0.11.0" livingworld/gradle.properties
+          grep -q "mod_version=0.12.0" livingworld/gradle.properties
       - name: Build mod
         working-directory: livingworld
         run: gradle --no-daemon clean build --stacktrace
