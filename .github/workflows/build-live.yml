@@ -33,19 +33,14 @@ jobs:
           mkdir -p livingworld/src/main/java/com/livingworld
           cat > livingworld/src/main/java/com/livingworld/VanillaEntityTypes.java <<'JAVA'
           package com.livingworld;
-
           import net.minecraft.core.registries.BuiltInRegistries;
           import net.minecraft.resources.Identifier;
           import net.minecraft.world.entity.EntityType;
-
-          /** Registry-backed references to vanilla entity types for Minecraft 26.3. */
           public final class VanillaEntityTypes {
               private VanillaEntityTypes() {}
-
               private static EntityType<?> get(String path) {
                   return BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace(path));
               }
-
               public static final EntityType<?> BEE = get("bee");
               public static final EntityType<?> CAT = get("cat");
               public static final EntityType<?> CHICKEN = get("chicken");
@@ -71,7 +66,31 @@ jobs:
               public static final EntityType<?> ZOMBIE = get("zombie");
           }
           JAVA
-          grep -q 'ENTITY_TYPE.getValue(' livingworld/src/main/java/com/livingworld/VanillaEntityTypes.java
+      - name: Patch Minecraft 26.3 API changes in villager system
+        run: |
+          sed -i 's/getTags()/entityTags()/g' livingworld/src/main/java/com/livingworld/village/Family.java
+          sed -i 's/Blocks.ORANGE_TERRACOTTA/VanillaBlocks.ORANGE_TERRACOTTA/g; s/Blocks.WHITE_TERRACOTTA/VanillaBlocks.WHITE_TERRACOTTA/g' livingworld/src/main/java/com/livingworld/village/Palette.java
+          sed -i 's/Blocks.RED_BED/VanillaBlocks.RED_BED/g; s/Blocks.RED_CARPET/VanillaBlocks.RED_CARPET/g' livingworld/src/main/java/com/livingworld/village/HouseDesigner.java
+          sed -i 's/b.swing(InteractionHand.MAIN_HAND);/b.swingForAttack(InteractionHand.MAIN_HAND);/' livingworld/src/main/java/com/livingworld/village/Construction.java
+          cat > livingworld/src/main/java/com/livingworld/village/VanillaBlocks.java <<'JAVA'
+          package com.livingworld.village;
+          import net.minecraft.core.registries.BuiltInRegistries;
+          import net.minecraft.resources.Identifier;
+          import net.minecraft.world.level.block.Block;
+          public final class VanillaBlocks {
+              private VanillaBlocks() {}
+              private static Block get(String path) {
+                  return BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace(path));
+              }
+              public static final Block ORANGE_TERRACOTTA = get("orange_terracotta");
+              public static final Block WHITE_TERRACOTTA = get("white_terracotta");
+              public static final Block RED_BED = get("red_bed");
+              public static final Block RED_CARPET = get("red_carpet");
+          }
+          JAVA
+          ! grep -q 'getTags()' livingworld/src/main/java/com/livingworld/village/Family.java
+          grep -q 'entityTags()' livingworld/src/main/java/com/livingworld/village/Family.java
+          grep -q 'swingForAttack' livingworld/src/main/java/com/livingworld/village/Construction.java
       - name: Build mod
         working-directory: livingworld
         run: gradle --no-daemon clean build --stacktrace
@@ -83,7 +102,20 @@ jobs:
           cp "${jars[0]}" live.jar
           test -s live.jar
           jar tf live.jar > live-jar-contents.txt
-          for entry in             fabric.mod.json             com/livingworld/LivingWorld.class             com/livingworld/VanillaEntityTypes.class             com/livingworld/village/Construction.class             com/livingworld/village/Family.class             com/livingworld/village/FamilyCommand.class             com/livingworld/village/VillagerLife.class             com/livingworld/village/Names.class             com/livingworld/village/HouseDesigner.class             com/livingworld/village/VillagerMove.class             com/livingworld/goal/HowlGoal.class             com/livingworld/goal/PatrolGoal.class; do
+          for entry in \
+            fabric.mod.json \
+            com/livingworld/LivingWorld.class \
+            com/livingworld/VanillaEntityTypes.class \
+            com/livingworld/village/Construction.class \
+            com/livingworld/village/Family.class \
+            com/livingworld/village/FamilyCommand.class \
+            com/livingworld/village/VillagerLife.class \
+            com/livingworld/village/Names.class \
+            com/livingworld/village/HouseDesigner.class \
+            com/livingworld/village/VillagerMove.class \
+            com/livingworld/village/VanillaBlocks.class \
+            com/livingworld/goal/HowlGoal.class \
+            com/livingworld/goal/PatrolGoal.class; do
             grep -qx "$entry" live-jar-contents.txt
           done
           unzip -p live.jar fabric.mod.json | grep -q '"id": "livingworld"'
