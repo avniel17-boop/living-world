@@ -285,13 +285,27 @@ jobs:
           sed -i 's/level.getSharedSpawnPos()/BlockPos.ZERO/g' livingworld/src/main/java/com/livingworld/village/ApartmentComplex.java
           test -f livingworld/src/main/java/com/livingworld/village/TallVillageData.java
           test ! -f livingworld/src/main/java/com/livingworld/mixin/client/QuadrupedModelSleepMixin.java
-          grep -q 'tickNaturalGeneration(server)' livingworld/src/main/java/com/livingworld/village/ApartmentComplex.java
           grep -q 'SavedDataType<TallVillageData>' livingworld/src/main/java/com/livingworld/village/TallVillageData.java
           grep -q 'TallVillageData.get(source.getServer())' livingworld/src/main/java/com/livingworld/TallVillageLocateCommand.java
           grep -q 'SleepPoses.isPillager(mob)' livingworld/src/main/java/com/livingworld/goal/SleepGoal.java
           grep -q '"pillager"' livingworld/src/main/java/com/livingworld/goal/SleepPoses.java
           ! grep -q 'ApartmentComplex.consider(level, v)' livingworld/src/main/java/com/livingworld/village/VillagerLife.java
           grep -q '^mod_version=0.9.0$' livingworld/gradle.properties
+      - name: Apply Layer 12 native Tall Village structure
+        run: |
+          set -euo pipefail
+          base64 --decode livingworld-layer12-patch.py.gz.b64 | gzip -dc > /tmp/livingworld-layer12-patch.py
+          python3 /tmp/livingworld-layer12-patch.py
+          grep -q 'ServerChunkEvents.CHUNK_LOAD' livingworld/src/main/java/com/livingworld/LivingWorld.java
+          grep -q 'ApartmentComplex.onStructureChunkLoad(world, chunk)' livingworld/src/main/java/com/livingworld/LivingWorld.java
+          ! grep -q 'tickNaturalGeneration(server)' livingworld/src/main/java/com/livingworld/village/ApartmentComplex.java
+          ! grep -q 'ApartmentComplex.consider(level, v)' livingworld/src/main/java/com/livingworld/village/VillagerLife.java
+          grep -q '"type": "minecraft:jigsaw"' livingworld/src/main/resources/data/livingworld/worldgen/structure/tall_village.json
+          grep -q '"count": 2' livingworld/src/main/resources/data/livingworld/worldgen/structure_set/tall_villages.json
+          grep -q '"location": "livingworld:tall_village"' livingworld/src/main/resources/data/livingworld/worldgen/template_pool/tall_village/start.json
+          grep -q 'putString("id"' livingworld/src/main/java/com/livingworld/village/TallVillageTemplateExporter.java
+          grep -q 'data/livingworld/structure/tall_village.nbt' livingworld/build.gradle
+          grep -q '^mod_version=0.10.0$' livingworld/gradle.properties
       - name: Build mod
         working-directory: livingworld
         run: gradle --no-daemon clean build --stacktrace
@@ -316,6 +330,7 @@ jobs:
             com/livingworld/village/HouseDesigner.class \
             com/livingworld/village/VillagerMove.class \
             com/livingworld/village/VanillaBlocks.class \
+            com/livingworld/village/TallVillageTemplateExporter.class \
             com/livingworld/village/ApartmentComplex.class \
             com/livingworld/village/TallVillageData.class \
             com/livingworld/village/ApartmentComplex\$Project.class \
@@ -331,7 +346,12 @@ jobs:
           unzip -p live.jar livingworld.mixins.json | grep -q 'client.HumanoidModelSleepMixin'
           ! unzip -p live.jar livingworld.mixins.json | grep -q 'QuadrupedModelSleepMixin'
           unzip -p live.jar fabric.mod.json | grep -q '"id": "livingworld"'
-          unzip -p live.jar fabric.mod.json | grep -q '"version": "0.9.0"'
+          unzip -p live.jar fabric.mod.json | grep -q '"version": "0.10.0"'
+          grep -qx 'data/livingworld/structure/tall_village.nbt' live-jar-contents.txt
+          grep -qx 'data/livingworld/worldgen/structure/tall_village.json' live-jar-contents.txt
+          grep -qx 'data/livingworld/worldgen/structure_set/tall_villages.json' live-jar-contents.txt
+          grep -qx 'data/livingworld/worldgen/template_pool/tall_village/start.json' live-jar-contents.txt
+          grep -qx 'data/livingworld/tags/worldgen/biome/has_structure/tall_village.json' live-jar-contents.txt
           sha256sum live.jar > live.jar.sha256
       - uses: actions/upload-artifact@v4
         with:
