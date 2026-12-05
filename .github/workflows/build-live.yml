@@ -296,6 +296,19 @@ jobs:
           set -euo pipefail
           base64 --decode livingworld-layer12-patch.py.gz.b64 | gzip -dc > /tmp/livingworld-layer12-patch.py
           python3 /tmp/livingworld-layer12-patch.py
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('livingworld/src/main/java/com/livingworld/village/TallVillageTemplateExporter.java')
+          s = p.read_text()
+          if 'import net.minecraft.server.Bootstrap;' not in s:
+              s = s.replace('import net.minecraft.SharedConstants;','import net.minecraft.SharedConstants;\\nimport net.minecraft.server.Bootstrap;',1)
+          marker = 'if (args.length != 1) throw new IllegalArgumentException("Expected output .nbt path");'
+          if 'Bootstrap.bootStrap();' not in s:
+              if marker not in s: raise SystemExit('Exporter bootstrap insertion point missing')
+              s = s.replace(marker, marker + '\\n        Bootstrap.bootStrap();', 1)
+          p.write_text(s)
+          PY
+          grep -q 'Bootstrap.bootStrap();' livingworld/src/main/java/com/livingworld/village/TallVillageTemplateExporter.java
           sed -i 's/ServerChunkEvents.CHUNK_LOAD.register((world, chunk) ->/ServerChunkEvents.CHUNK_LOAD.register((world, chunk, generated) ->/' livingworld/src/main/java/com/livingworld/LivingWorld.java
           grep -q 'ServerChunkEvents.CHUNK_LOAD.register((world, chunk, generated) ->' livingworld/src/main/java/com/livingworld/LivingWorld.java
           grep -q 'ServerChunkEvents.CHUNK_LOAD' livingworld/src/main/java/com/livingworld/LivingWorld.java
