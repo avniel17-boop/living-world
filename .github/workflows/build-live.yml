@@ -337,7 +337,7 @@ jobs:
           grep -q 'data/livingworld/structure/tall_village.nbt' livingworld/build.gradle
           grep -q "mod_version=0.12.0" livingworld/gradle.properties
           # Apply the visual overhaul, resident-anchor fix and migration for old villages.
-          base64 --decode livingworld-layer13-full.py.gz.b64 | gzip -dc > /tmp/livingworld-layer13.py
+          base64 --decode livingworld-layer13-full.py.gz.b64 | bzip2 -dc > /tmp/livingworld-layer13.py
           python3 /tmp/livingworld-layer13.py
           sed -i 's/^mod_version=.*/mod_version=0.13.0/' livingworld/gradle.properties
           grep -q 'mod_version=0.13.0' livingworld/gradle.properties
