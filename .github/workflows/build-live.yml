@@ -320,26 +320,33 @@ jobs:
           grep -q 'ApartmentComplex.onStructureChunkLoad(world, chunk)' livingworld/src/main/java/com/livingworld/LivingWorld.java
           ! grep -q 'tickNaturalGeneration(server)' livingworld/src/main/java/com/livingworld/village/ApartmentComplex.java
           ! grep -q 'ApartmentComplex.consider(level, v)' livingworld/src/main/java/com/livingworld/village/VillagerLife.java
-          # Replace the spawn-centred two-ring layout with the normal world-wide structure grid.
-          python3 - <<'PY'
-          import json
-          from pathlib import Path
-          path = Path("livingworld/src/main/resources/data/livingworld/worldgen/structure_set/tall_villages.json")
-          data = json.loads(path.read_text())
-          data["placement"] = {
+          # Use world-wide random-spread placement instead of two rings around world spawn.
+          cat > livingworld/src/main/resources/data/livingworld/worldgen/structure_set/tall_villages.json <<'JSON'
+          {
+            "structures": [
+              {
+                "structure": "livingworld:tall_village",
+                "weight": 1
+              }
+            ],
+            "placement": {
               "type": "minecraft:random_spread",
               "salt": 17384920,
               "spacing": 32,
               "separation": 10,
               "spread_type": "linear"
+            }
           }
-          path.write_text(json.dumps(data, indent=2) + "\\n")
-          PY
+          JSON
           sed -i 's/^mod_version=.*/mod_version=0.11.0/' livingworld/gradle.properties
-          grep -q '^mod_version=0.11.0
+          grep -q '^mod_version=0.11.0$' livingworld/gradle.properties
+          grep -q '"type": "minecraft:jigsaw"' livingworld/src/main/resources/data/livingworld/worldgen/structure/tall_village.json
+          grep -q '"type": "minecraft:random_spread"' livingworld/src/main/resources/data/livingworld/worldgen/structure_set/tall_villages.json
+          grep -q '"spacing": 32' livingworld/src/main/resources/data/livingworld/worldgen/structure_set/tall_villages.json
+          grep -q '"separation": 10' livingworld/src/main/resources/data/livingworld/worldgen/structure_set/tall_villages.json
+          grep -q '"location": "livingworld:tall_village"' livingworld/src/main/resources/data/livingworld/worldgen/template_pool/tall_village/start.json
           grep -q 'putString("id"' livingworld/src/main/java/com/livingworld/village/TallVillageTemplateExporter.java
           grep -q 'data/livingworld/structure/tall_village.nbt' livingworld/build.gradle
-          grep -q '^mod_version=0.10.0$' livingworld/gradle.properties
       - name: Build mod
         working-directory: livingworld
         run: gradle --no-daemon clean build --stacktrace
