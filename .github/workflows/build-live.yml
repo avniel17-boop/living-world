@@ -311,6 +311,9 @@ jobs:
           p.write_text(s)
           PY
           grep -q 'Bootstrap.bootStrap();' livingworld/src/main/java/com/livingworld/village/TallVillageTemplateExporter.java
+          grep -q 'processResources.dependsOn tasks.named("generateTallVillageTemplate")' livingworld/build.gradle
+          grep -q 'tasks.named("sourcesJar")' livingworld/build.gradle || printf '\ntasks.named("sourcesJar") { dependsOn tasks.named("generateTallVillageTemplate") }\n' >> livingworld/build.gradle
+          grep -q 'tasks.named("sourcesJar")' livingworld/build.gradle
           sed -i 's/ServerChunkEvents.CHUNK_LOAD.register((world, chunk) ->/ServerChunkEvents.CHUNK_LOAD.register((world, chunk, generated) ->/' livingworld/src/main/java/com/livingworld/LivingWorld.java
           grep -q 'ServerChunkEvents.CHUNK_LOAD.register((world, chunk, generated) ->' livingworld/src/main/java/com/livingworld/LivingWorld.java
           grep -q 'ServerChunkEvents.CHUNK_LOAD' livingworld/src/main/java/com/livingworld/LivingWorld.java
