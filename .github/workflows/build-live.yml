@@ -337,22 +337,8 @@ jobs:
           grep -q 'data/livingworld/structure/tall_village.nbt' livingworld/build.gradle
           grep -q "mod_version=0.12.0" livingworld/gradle.properties
           # Apply the visual overhaul, resident-anchor fix and migration for old villages.
-          base64 --decode livingworld-layer13-full.py.gz.b64 | bzip2 -dc > /tmp/livingworld-layer13.py
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path('/tmp/livingworld-layer13.py')
-          s = p.read_text()
-          old_log = 'Registered Tall Village resident location at {},{},{}'
-          if s.count(old_log) != 1: raise SystemExit('Layer13 upgrade anchor bridge mismatch')
-          s = s.replace(old_log, 'Registered Tall Village from start-piece bounds at {},{},{}', 1)
-          old_layout = 'boolean currentLayout = level.getBlockState(new BlockPos(centerX, base + 3, centerZ)).is(Blocks.WATER);'
-          new_layout = '''BlockState rootState = level.getBlockState(new BlockPos(centerX, base + 1, centerZ));
-          boolean currentLayout = rootState.is(Blocks.LANTERN)
-                  && rootState.getValue(BlockStateProperties.HANGING);'''
-          if s.count(old_layout) != 1: raise SystemExit('Layer13 old-layout marker bridge mismatch')
-          s = s.replace(old_layout, new_layout, 1)
-          p.write_text(s)
-          PY
+          cat livingworld-layer13-part-0*.b64 | base64 --decode | bzip2 -dc > /tmp/livingworld-layer13.py
+          python3 /tmp/livingworld-layer13.py
           python3 /tmp/livingworld-layer13.py
           sed -i 's/^mod_version=.*/mod_version=0.13.0/' livingworld/gradle.properties
           grep -q 'mod_version=0.13.0' livingworld/gradle.properties
