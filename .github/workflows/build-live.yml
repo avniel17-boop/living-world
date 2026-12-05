@@ -110,6 +110,7 @@ jobs:
           grep -q 'static final int VARIANTS = 8' livingworld/src/main/java/com/livingworld/village/HouseDesigner.java
           grep -q 'FAMILIES_TO_MOVE_IN = FLOORS \* UNIT_COUNT \* 4' livingworld/src/main/java/com/livingworld/village/ApartmentComplex.java
           test -s livingworld/src/main/java/com/livingworld/village/ApartmentComplex.java
+          sed -i '/public static final Block ORANGE_TERRACOTTA = get("orange_terracotta");/d' livingworld/src/main/java/com/livingworld/village/VanillaBlocks.java
           python3 - <<'PY'
           from pathlib import Path
 
@@ -131,6 +132,13 @@ jobs:
               "package com.livingworld.village;\n\nimport com.livingworld.VanillaEntityTypes;\n")
           replace(apartment, "EntityType.VILLAGER", "VanillaEntityTypes.VILLAGER")
           replace(apartment, "EntityType.IRON_GOLEM", "VanillaEntityTypes.IRON_GOLEM")
+          replace(apartment,
+              "Mob a = VanillaEntityTypes.VILLAGER.spawn(level, home, EntitySpawnReason.MOB_SUMMONED);",
+              "Mob a = (Mob) VanillaEntityTypes.VILLAGER.spawn(level, home, EntitySpawnReason.MOB_SUMMONED);")
+          replace(apartment,
+              "Mob b = VanillaEntityTypes.VILLAGER.spawn(level, partnerHome, EntitySpawnReason.MOB_SUMMONED);",
+              "Mob b = (Mob) VanillaEntityTypes.VILLAGER.spawn(level, partnerHome, EntitySpawnReason.MOB_SUMMONED);")
+          replace(apartment, "golem.setPersistenceRequired();", "((Mob) golem).setPersistenceRequired();")
           replace(apartment, "Blocks.RED_BED", "VanillaBlocks.RED_BED")
 
           house = village / "HouseDesigner.java"
