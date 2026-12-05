@@ -250,33 +250,13 @@ jobs:
           PY
           python3 - <<'PY'
           from pathlib import Path
-          import re
-          apartment = Path("livingworld/src/main/java/com/livingworld/village/ApartmentComplex.java")
-          source = apartment.read_text()
-          if "lw_apartment_x:" not in source:
-              match = re.search(r"(?m)^(\\s*)Mob b = .*?;\\s*$", source)
-              if not match:
-                  raise SystemExit("Could not find second apartment villager spawn line")
-              indent = match.group(1)
-              tags = (
-                  indent + 'if (a != null) {\\n'
-                  + indent + '    a.addTag("lw_apartment_x:" + home.getX());\\n'
-                  + indent + '    a.addTag("lw_apartment_y:" + home.getY());\\n'
-                  + indent + '    a.addTag("lw_apartment_z:" + home.getZ());\\n'
-                  + indent + '}\\n'
-                  + indent + 'if (b != null) {\\n'
-                  + indent + '    b.addTag("lw_apartment_x:" + partnerHome.getX());\\n'
-                  + indent + '    b.addTag("lw_apartment_y:" + partnerHome.getY());\\n'
-                  + indent + '    b.addTag("lw_apartment_z:" + partnerHome.getZ());\\n'
-                  + indent + '}\\n'
-              )
-              source = source[:match.end()] + "\\n" + tags + source[match.end():]
-              apartment.write_text(source)
-          if "lw_apartment_x:" not in apartment.read_text():
-              raise SystemExit("Tall Village resident marker insertion failed")
+          p = Path("livingworld/src/main/java/com/livingworld/village/ApartmentComplex.java")
+          for n, line in enumerate(p.read_text().splitlines(), 1):
+              if any(word in line.lower() for word in ("golem", "spawn(")):
+                  print(f"APARTMENT_SOURCE:{n}: {line}")
           PY
-          grep -q 'lw_apartment_x:' livingworld/src/main/java/com/livingworld/village/ApartmentComplex.java
-          grep -q 'TallVillageLocateCommand.register();' livingworld/src/main/java/com/livingworld/LivingWorld.java
+          exit 1
+
           grep -q 'Commands.literal("tall_village")' livingworld/src/main/java/com/livingworld/TallVillageLocateCommand.java
           grep -q 'lw_apartment_x:' livingworld/src/main/java/com/livingworld/TallVillageLocateCommand.java
       - name: Build mod
