@@ -176,6 +176,7 @@ jobs:
       - name: Apply Layer 10 sleep pose refinement
         run: |
           cat livingworld-layer10-sleep-delta.part-* | base64 --decode | xz -d -c | tar -xf -
+          sed -i 's/body.y += 5.0f/body.y += 8.0f/g' livingworld/src/main/java/com/livingworld/mixin/client/HumanoidModelSleepMixin.java
           rm -f livingworld/src/main/java/com/livingworld/mixin/client/QuadrupedModelSleepMixin.java
           sed -i 's/^mod_version=.*/mod_version=0.6.0/' livingworld/gradle.properties
           grep -q '^mod_version=0.6.0$' livingworld/gradle.properties
