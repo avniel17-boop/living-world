@@ -336,6 +336,22 @@ jobs:
           grep -q 'putString("id"' livingworld/src/main/java/com/livingworld/village/TallVillageTemplateExporter.java
           grep -q 'data/livingworld/structure/tall_village.nbt' livingworld/build.gradle
           grep -q "mod_version=0.12.0" livingworld/gradle.properties
+          # Apply the visual overhaul, resident-anchor fix and migration for old villages.
+          base64 --decode livingworld-layer13-full.py.gz.b64 | gzip -dc > /tmp/livingworld-layer13.py
+          python3 /tmp/livingworld-layer13.py
+          sed -i 's/^mod_version=.*/mod_version=0.13.0/' livingworld/gradle.properties
+          grep -q 'mod_version=0.13.0' livingworld/gradle.properties
+          grep -Fq 'centerX = start.getChunkPos().getMinBlockX() + 8' livingworld/src/main/java/com/livingworld/village/ApartmentComplex.java
+          grep -Fq 'FAMILIES_TO_MOVE_IN = FLOORS * 4 * 2' livingworld/src/main/java/com/livingworld/village/ApartmentComplex.java
+          grep -Fq 'ensureMarketResidents' livingworld/src/main/java/com/livingworld/village/ApartmentComplex.java
+          grep -Fq 'buildCourtyardArcade' livingworld/src/main/java/com/livingworld/village/ApartmentComplex.java
+          grep -Fq 'buildGatehouse' livingworld/src/main/java/com/livingworld/village/ApartmentComplex.java
+          grep -Fq 'buildFacadeDetails' livingworld/src/main/java/com/livingworld/village/ApartmentComplex.java
+          grep -Fq 'UpgradeProject' livingworld/src/main/java/com/livingworld/village/ApartmentComplex.java
+          grep -Fq 'isBuildingUpgraded' livingworld/src/main/java/com/livingworld/village/TallVillageData.java
+          grep -Fq 'onStructureChunkLoad(world, chunk, generated)' livingworld/src/main/java/com/livingworld/LivingWorld.java
+          grep -Fq 'minecraft:lantern[hanging=true]' livingworld/src/main/java/com/livingworld/village/TallVillageTemplateExporter.java
+          grep -Fq 'HEIGHT = 60' livingworld/src/main/java/com/livingworld/village/TallVillageTemplateExporter.java
       - name: Build mod
         working-directory: livingworld
         run: gradle --no-daemon clean build --stacktrace
@@ -365,6 +381,7 @@ jobs:
             com/livingworld/village/TallVillageData.class \
             com/livingworld/village/ApartmentComplex\$Project.class \
             com/livingworld/village/ApartmentComplex\$MoveInProject.class \
+            com/livingworld/village/ApartmentComplex\$UpgradeProject.class \
             com/livingworld/goal/HowlGoal.class \
             com/livingworld/goal/PatrolGoal.class \
             com/livingworld/goal/SleepGoal.class \
@@ -376,7 +393,7 @@ jobs:
           unzip -p live.jar livingworld.mixins.json | grep -q 'client.HumanoidModelSleepMixin'
           ! unzip -p live.jar livingworld.mixins.json | grep -q 'QuadrupedModelSleepMixin'
           unzip -p live.jar fabric.mod.json | grep -q '"id": "livingworld"'
-          unzip -p live.jar fabric.mod.json | grep -q '"version": "0.12.0"'
+          unzip -p live.jar fabric.mod.json | grep -q '"version": "0.13.0"'
           grep -qx 'data/livingworld/structure/tall_village.nbt' live-jar-contents.txt
           grep -qx 'data/livingworld/worldgen/structure/tall_village.json' live-jar-contents.txt
           grep -qx 'data/livingworld/worldgen/structure_set/tall_villages.json' live-jar-contents.txt
