@@ -339,6 +339,36 @@ jobs:
           # Apply the visual overhaul, resident-anchor fix and migration for old villages.
           cat livingworld-layer13-part-0*.b64 | base64 --decode | bzip2 -dc > /tmp/livingworld-layer13.py
           python3 /tmp/livingworld-layer13.py
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path('livingworld/src/main/java/com/livingworld/village')
+          vanilla = root / 'VanillaBlocks.java'
+          v = vanilla.read_text()
+          marker = '    public static final Block RED_TERRACOTTA = get("red_terracotta");'
+          additions = '''
+              public static final Block RED_WOOL = get("red_wool");
+              public static final Block YELLOW_WOOL = get("yellow_wool");
+              public static final Block BLUE_WOOL = get("blue_wool");
+              public static final Block LIME_WOOL = get("lime_wool");
+              public static final Block WHITE_WOOL = get("white_wool");
+              public static final Block YELLOW_CARPET = get("yellow_carpet");
+              public static final Block LIME_CARPET = get("lime_carpet");
+              public static final Block LIGHT_BLUE_CARPET = get("light_blue_carpet");
+              public static final Block MAGENTA_CARPET = get("magenta_carpet");
+              public static final Block ORANGE_CARPET = get("orange_carpet");
+              public static final Block CYAN_CARPET = get("cyan_carpet");'''
+          if v.count(marker) != 1: raise SystemExit('Could not extend the vanilla block registry helper')
+          v = v.replace(marker, marker + '\\n' + additions, 1)
+          vanilla.write_text(v)
+          apartment = root / 'ApartmentComplex.java'
+          s = apartment.read_text()
+          names = ['RED_WOOL','YELLOW_WOOL','BLUE_WOOL','LIME_WOOL','WHITE_WOOL','YELLOW_CARPET','LIME_CARPET','LIGHT_BLUE_CARPET','MAGENTA_CARPET','ORANGE_CARPET','CYAN_CARPET']
+          for name in names:
+              old = 'Blocks.' + name
+              if old not in s: raise SystemExit('Missing expected palette reference: ' + old)
+              s = s.replace(old, 'VanillaBlocks.' + name)
+          apartment.write_text(s)
+          PY
           sed -i 's/^mod_version=.*/mod_version=0.13.0/' livingworld/gradle.properties
           grep -q 'mod_version=0.13.0' livingworld/gradle.properties
           grep -Fq 'int centerX = bounds.minX() + SIZE / 2;' livingworld/src/main/java/com/livingworld/village/ApartmentComplex.java
