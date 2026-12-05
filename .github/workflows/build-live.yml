@@ -282,6 +282,7 @@ jobs:
           set -euo pipefail
           base64 --decode livingworld-layer11-patch.py.gz.b64 | gzip -dc > /tmp/livingworld-layer11-patch.py
           python3 /tmp/livingworld-layer11-patch.py
+          sed -i 's/level.getSharedSpawnPos()/level.getServer().getSpawnPos()/g' livingworld/src/main/java/com/livingworld/village/ApartmentComplex.java
           test -f livingworld/src/main/java/com/livingworld/village/TallVillageData.java
           test ! -f livingworld/src/main/java/com/livingworld/mixin/client/QuadrupedModelSleepMixin.java
           grep -q 'tickNaturalGeneration(server)' livingworld/src/main/java/com/livingworld/village/ApartmentComplex.java
