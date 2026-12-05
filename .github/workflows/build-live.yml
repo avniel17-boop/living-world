@@ -290,7 +290,123 @@ jobs:
           grep -q 'SleepPoses.isPillager(mob)' livingworld/src/main/java/com/livingworld/goal/SleepGoal.java
           grep -q '"pillager"' livingworld/src/main/java/com/livingworld/goal/SleepPoses.java
           ! grep -q 'ApartmentComplex.consider(level, v)' livingworld/src/main/java/com/livingworld/village/VillagerLife.java
-          grep -q '^mod_version=0.9.0        working-directory: livingworld
+          grep -q '^mod_version=0.9.0
+      - name: Verify JAR contents
+        run: |
+          set -euo pipefail
+          mapfile -t jars < <(find livingworld/build/libs -maxdepth 1 -type f -name 'live*.jar' ! -name '*sources*' | sort)
+          test "${#jars[@]}" -ge 1
+          cp "${jars[0]}" live.jar
+          test -s live.jar
+          jar tf live.jar > live-jar-contents.txt
+          for entry in \
+            fabric.mod.json \
+            com/livingworld/LivingWorld.class \
+            com/livingworld/TallVillageLocateCommand.class \
+            com/livingworld/VanillaEntityTypes.class \
+            com/livingworld/village/Construction.class \
+            com/livingworld/village/Family.class \
+            com/livingworld/village/FamilyCommand.class \
+            com/livingworld/village/VillagerLife.class \
+            com/livingworld/village/Names.class \
+            com/livingworld/village/HouseDesigner.class \
+            com/livingworld/village/VillagerMove.class \
+            com/livingworld/village/VanillaBlocks.class \
+            com/livingworld/village/ApartmentComplex.class \
+            com/livingworld/village/TallVillageData.class \
+            com/livingworld/village/ApartmentComplex\$Project.class \
+            com/livingworld/village/ApartmentComplex\$MoveInProject.class \
+            com/livingworld/goal/HowlGoal.class \
+            com/livingworld/goal/PatrolGoal.class \
+            com/livingworld/goal/SleepGoal.class \
+            com/livingworld/goal/SleepPoses.class \
+            com/livingworld/mixin/client/HumanoidModelSleepMixin.class ; do
+            grep -qx "$entry" live-jar-contents.txt
+          done
+          ! grep -qx 'com/livingworld/mixin/client/QuadrupedModelSleepMixin.class' live-jar-contents.txt
+          unzip -p live.jar livingworld.mixins.json | grep -q 'client.HumanoidModelSleepMixin'
+          ! unzip -p live.jar livingworld.mixins.json | grep -q 'QuadrupedModelSleepMixin'
+          unzip -p live.jar fabric.mod.json | grep -q '"id": "livingworld"'
+          unzip -p live.jar fabric.mod.json | grep -q '"version": "0.9.0"'
+          sha256sum live.jar > live.jar.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: live-mod
+          path: |
+            live.jar
+            live.jar.sha256
+          if-no-files-found: error
+          compression-level: 0
+      - name: Upload reconstructed source snapshot
+        run: |
+          tar -czf livingworld-source-snapshot.tar.gz livingworld/src/main livingworld/build.gradle livingworld/gradle.properties
+      - uses: actions/upload-artifact@v4
+        with:
+          name: livingworld-source-snapshot
+          path: livingworld-source-snapshot.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+ livingworld/gradle.properties
+      - name: Build mod
+        working-directory: livingworld
+        run: gradle --no-daemon clean build --stacktrace
+      - name: Verify JAR contents
+        run: |
+          set -euo pipefail
+          mapfile -t jars < <(find livingworld/build/libs -maxdepth 1 -type f -name 'live*.jar' ! -name '*sources*' | sort)
+          test "${#jars[@]}" -ge 1
+          cp "${jars[0]}" live.jar
+          test -s live.jar
+          jar tf live.jar > live-jar-contents.txt
+          for entry in \
+            fabric.mod.json \
+            com/livingworld/LivingWorld.class \
+            com/livingworld/TallVillageLocateCommand.class \
+            com/livingworld/VanillaEntityTypes.class \
+            com/livingworld/village/Construction.class \
+            com/livingworld/village/Family.class \
+            com/livingworld/village/FamilyCommand.class \
+            com/livingworld/village/VillagerLife.class \
+            com/livingworld/village/Names.class \
+            com/livingworld/village/HouseDesigner.class \
+            com/livingworld/village/VillagerMove.class \
+            com/livingworld/village/VanillaBlocks.class \
+            com/livingworld/village/ApartmentComplex.class \
+            com/livingworld/village/ApartmentComplex\$Project.class \
+            com/livingworld/village/ApartmentComplex\$MoveInProject.class \
+            com/livingworld/goal/HowlGoal.class \
+            com/livingworld/goal/PatrolGoal.class \
+            com/livingworld/goal/SleepGoal.class \
+            com/livingworld/goal/SleepPoses.class \
+            com/livingworld/mixin/client/HumanoidModelSleepMixin.class ; do
+            grep -qx "$entry" live-jar-contents.txt
+          done
+          ! grep -qx 'com/livingworld/mixin/client/QuadrupedModelSleepMixin.class' live-jar-contents.txt
+          unzip -p live.jar livingworld.mixins.json | grep -q 'client.HumanoidModelSleepMixin'
+          ! unzip -p live.jar livingworld.mixins.json | grep -q 'QuadrupedModelSleepMixin'
+          unzip -p live.jar fabric.mod.json | grep -q '"id": "livingworld"'
+          unzip -p live.jar fabric.mod.json | grep -q '"version": "0.9.0"'
+          sha256sum live.jar > live.jar.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: live-mod
+          path: |
+            live.jar
+            live.jar.sha256
+          if-no-files-found: error
+          compression-level: 0
+      - name: Upload reconstructed source snapshot
+        run: |
+          tar -czf livingworld-source-snapshot.tar.gz livingworld/src/main livingworld/build.gradle livingworld/gradle.properties
+      - uses: actions/upload-artifact@v4
+        with:
+          name: livingworld-source-snapshot
+          path: livingworld-source-snapshot.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+ livingworld/gradle.properties
+      - name: Build mod
+        working-directory: livingworld
         run: gradle --no-daemon clean build --stacktrace
       - name: Verify JAR contents
         run: |
