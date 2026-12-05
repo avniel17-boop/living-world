@@ -325,3 +325,12 @@ jobs:
             live.jar.sha256
           if-no-files-found: error
           compression-level: 0
+      - name: Upload reconstructed source snapshot
+        run: |
+          tar -czf livingworld-source-snapshot.tar.gz livingworld/src/main livingworld/build.gradle livingworld/gradle.properties
+      - uses: actions/upload-artifact@v4
+        with:
+          name: livingworld-source-snapshot
+          path: livingworld-source-snapshot.tar.gz
+          if-no-files-found: error
+          compression-level: 0
